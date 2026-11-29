@@ -1,0 +1,54 @@
+{
+ "lede": "A reimplementation and extension of Goodfire's manifold steering. The manifold is fitted directly in the full residual stream, and seven steering methods are compared side by side. The models are small transformers trained from scratch, two seeds, on five concepts whose geometry is known exactly: two circles, an interval, a torus and a sphere. Runs on Qwen, DeepSeek and Mistral are still missing.",
+ "start": {
+  "task": 4,
+  "pair": 2
+ },
+ "findings": [
+  [
+   "Linear steering works nearby and breaks with distance",
+   "Counting steps taken in order: on the interval a linear vector takes every step up to four steps away, 81 to 93% at five and 35 to 40% at six. On the sphere it stays at 98% or more up to four steps and falls to 43 to 53% at the antipode. On the Z12 circle it fails only at the exact opposite point. Manifold paths take at least 98% of the steps at every distance."
+  ],
+  [
+   "At the far side, linear steering leaks off the concept",
+   "Steering to the opposite side of the Z12 circle, the linear path cuts through the middle. Its norm falls to about 0.4 of natural, and a peak of about 16% (seed 0) or 47% (seed 1) of the probability lands on tokens outside the concept; on the sphere the peak is 14 to 34%. Paths along the fitted manifold leak at most 0.5%."
+  ],
+  [
+   "A sphere needs a chart-free fit, and it works",
+   "Sixty answers sit on the vertices of C60 and the task composes moves in the icosahedral group. A sphere has no global chart, so the manifold is a kernel interpolant on S². To the antipode, a great circle on it reaches the target in 99 to 100% of runs; linear steering reaches it in 88 to 95%."
+  ],
+  [
+   "The activations contain the concept graph",
+   "A neighbor graph built from the class centroids alone recovers both cycles, the 72 torus edges and all 90 edges of the buckyball exactly, in both seeds. On the interval it adds 5 to 8 shortcut edges where the representation coils back on itself; a length filter removes them. Steering along the recovered graph, with no prior about the shape, reaches the target in 96 to 100% of runs."
+  ],
+  [
+   "Shared geometry holds in two dimensions",
+   "Path lengths on the activation manifold and on the behavior manifold correlate at r = 0.96 to 1.00 for every concept, against 0.20 to 0.99 for straight-line distances between centroids. The local length ratio varies by 4 to 19% across a manifold, and on the torus and the sphere the two metrics differ by a median factor of 1.12 to 1.23 between directions."
+  ],
+  [
+   "Manifold paths stay closer to natural behavior",
+   "Averaged over all routes, outputs along manifold paths sit 0.009 to 0.014 from the behavior manifold on the circles, interval and torus, and 0.04 to 0.06 on the sphere. Linear steering sits at 0.025 to 0.073, and 0.10 on the sphere. Unsteered outputs set the baseline: 0.003 to 0.008, and about 0.03 on the sphere."
+  ],
+  [
+   "PCA is not needed, and keeping the offset is nearly free",
+   "The 64-component fit and the full-space fit agree within 0.004 on reach, ordering, jumps, leakage and naturalness, for every concept and seed. Transporting the off-manifold offset leaves the output unchanged at the start, where replacement shifts it by 0.007 to 0.022, or 0.06 to 0.09 on the sphere. The cost shows only on the sphere: 98 to 100% of targets reached instead of 100%."
+  ],
+  [
+   "One block earlier, the offset blocks the steer",
+   "At block 3 only about a third of the variance separates answers, and natural activations sit 1.8 (torus) and 3.0 (sphere) neighbor spacings off the manifold. The offset-preserving path then reaches the target in 75% and 40% of runs, against 100% and 88% for replacement, which changes the output by 0.18 to 0.56 before steering starts. Seed 0 only."
+  ],
+  [
+   "A projected steering vector stops short",
+   "Projecting a fixed difference-of-means vector onto the tangent space, with the same budget as linear steering, reaches the target in 0 to 30% of runs. Its path cannot be longer than the chord, and the arc is longer."
+  ]
+ ],
+ "limits": [
+  "Toy models only: two seeds of one 6-block, 128-dimensional transformer, trained in a cloud workspace that cannot download open-weight models. The code path for Qwen, DeepSeek or Mistral has been tested only for mechanics, on a tiny randomly initialized Qwen2 architecture.",
+  "Part of the geometry is built in. Training targets are neighbor-smoothed (the answer is off by one step about a third of the time), and a linear probe on block 4 is trained with the same targets so that the answer is organized there.",
+  "The length filter on the recovered graph (drop edges longer than 1.5 times the local spacing) was added after seeing the shortcut edges on the interval, so its threshold is in-sample for these two models. At block 4, true edges are at most 1.3 times the local spacing and the shortcuts more than 2 times. One block earlier (seed 0) the same filter removes 17 of the 72 true torus edges, which the unfiltered graph had right.",
+  "The circle, torus and sphere fits assume the concept's reference coordinates are known; only the discovered-geometry method does not. Chart paths (straight chart lines, great circles) are not exact geodesics of the fitted manifold.",
+  "Output distributions are peaked, so the behavior manifold is weakly constrained between answers. Where both fits apply (circles and torus, seed 0), the kernel fit and the spline agree within 0.003 on reach, ordering, jumps and leakage, and within 0.007 on distance from the behavior manifold. The local-metric comparison depends on the same interpolation.",
+  "On the torus and the sphere, two answers count as adjacent if they share a face, because a geodesic may cut across one. The graph geodesic over raw activations reaches the target every time at block 4, but in large jumps, and its norm dips to about 0.65 of natural on the sphere.",
+  "The views and probability strips show one held-out prompt per route. Scores average 84 to 720 steering runs per concept and seed, and each point of the distance sweep 16 to 120 runs; hover a score for its standard error. Ranges in the findings span the two seeds."
+ ]
+}

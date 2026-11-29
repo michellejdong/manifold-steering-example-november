@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manifold Steering Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a lab notebook. A sticky bar picks model and concept; figures are numbered and captioned. */
+:root {
+  --bg: #f4f5f7; --surface: #ffffff; --ink: #171a21; --ink-2: #5b6170; --rule: #dfe2e8; --accent: #2b3f8f;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2;
+  --bad: #dc3c3d;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --font-display: "IBM Plex Serif", Georgia, serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111318; --surface: #191c22; --ink: #eceef2; --ink-2: #9aa1b0; --rule: #2c313b; --accent: #9fb0ff;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef;
+    --bad: #eb6263;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111318; --surface: #191c22; --ink: #eceef2; --ink-2: #9aa1b0; --rule: #2c313b; --accent: #9fb0ff;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef;
+  --bad: #eb6263;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 400 15px/1.55 var(--font-body); }
+main { max-width: 1180px; margin: 0 auto; padding: 28px 20px 64px; display: flex; flex-direction: column; gap: 30px; }
+h1 { font: 500 34px/1.15 var(--font-display); margin: 0; text-wrap: balance; }
+h2 { font: 600 19px/1.3 var(--font-body); margin: 0 0 10px; text-wrap: balance; }
+h3 { font: 600 13px/1.3 var(--font-body); margin: 0; }
+p { margin: 0 0 10px; max-width: 70ch; }
+a { color: var(--accent); }
+.eyebrow { font: 500 12px/1.2 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 8px; }
+.lede { font-size: 16px; color: var(--ink-2); margin-top: 10px; }
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 16px; min-width: 0; }
+.stack { display: flex; flex-direction: column; gap: 14px; }
+.bar { position: sticky; top: 0; z-index: 4; background: var(--bg); border-bottom: 1px solid var(--rule); }
+.bar .in { max-width: 1180px; margin: 0 auto; padding: 8px 20px; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+.bar nav { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; flex: 1 1 300px; }
+.bar nav a { text-decoration: none; color: var(--ink-2); padding: 3px 0; border-bottom: 2px solid transparent; }
+.bar nav a:hover, .bar nav a:focus-visible { color: var(--ink); border-bottom-color: var(--accent); }
+.bar label { display: flex; align-items: center; gap: 6px; font: 500 12px var(--font-body); color: var(--ink-2); }
+.findings { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.findings .card p { margin: 6px 0 0; font-size: 14px; color: var(--ink-2); }
+.findings .num { font: 500 12px var(--font-mono); color: var(--accent); }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: end; }
+.controls label, .inline label { display: flex; flex-direction: column; gap: 4px; font: 500 12px var(--font-body); color: var(--ink-2); }
+select, button { font: 400 14px var(--font-body); color: var(--ink); background: var(--surface); border: 1px solid var(--rule); border-radius: 7px; padding: 7px 10px; max-width: 100%; }
+button { cursor: pointer; }
+select:focus-visible, button:focus-visible, input:focus-visible, .chip:focus-visible, canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.slider { flex: 1 1 260px; min-width: 220px; }
+.slider .row { display: flex; gap: 10px; align-items: center; }
+input[type=range] { flex: 1; accent-color: var(--accent); min-width: 0; }
+.tval { font: 500 13px var(--font-mono); font-variant-numeric: tabular-nums; min-width: 6ch; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); font-size: 13px; cursor: pointer; user-select: none; }
+.chip[aria-pressed="false"] { opacity: .45; }
+.chip[aria-checked="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.chip i { width: 16px; height: 3px; border-radius: 2px; display: inline-block; flex: none; }
+.chip i.dash { height: 0; border-top: 2px dashed var(--accent); border-radius: 0; }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 7px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; padding: 6px 12px; font-size: 13px; background: var(--surface); color: var(--ink-2); }
+.seg button + button { border-left: 1px solid var(--rule); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.views { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+.view { position: relative; padding: 12px; min-width: 0; }
+.view .cap { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.view .sub { font-size: 12px; color: var(--ink-2); }
+.view canvas { width: 100%; height: 420px; display: block; touch-action: none; cursor: grab; }
+.heat, .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 12px; }
+.heat .card, .panels .card { padding: 12px; }
+.ttl { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.ttl i { width: 16px; height: 3px; border-radius: 2px; flex: none; }
+svg { max-width: 100%; }
+.heat svg, .chart svg { width: 100%; height: auto; display: block; }
+svg text { font: 400 10.5px var(--font-mono); fill: var(--ink-2); }
+svg text.em { fill: var(--ink); font-weight: 500; }
+svg text.lab { font: 500 12px var(--font-body); fill: var(--ink); }
+svg text.sub { font: 400 11px var(--font-body); fill: var(--ink-2); }
+.note, figcaption { font-size: 13px; color: var(--ink-2); }
+figure { margin: 0; }
+figcaption { margin-top: 10px; max-width: 78ch; }
+figcaption b { color: var(--ink); font-weight: 600; }
+.inline { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: end; margin-bottom: 12px; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { padding: 7px 10px; text-align: right; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; white-space: normal; min-width: 200px; }
+th { font-weight: 500; color: var(--ink-2); vertical-align: bottom; white-space: normal; }
+td { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+td:first-child { font-family: var(--font-body); }
+td .bar2 { display: block; height: 3px; border-radius: 2px; background: var(--ink-2); opacity: .55; margin: 3px 0 0 auto; }
+td.best { font-weight: 500; color: var(--ink); }
+td.best .bar2 { background: var(--accent); opacity: 1; }
+.sw { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 8px; vertical-align: middle; }
+.dir { font: 400 11px var(--font-mono); color: var(--ink-2); display: block; }
+table.matrix td { text-align: center; border-bottom: 2px solid var(--surface); border-left: 2px solid var(--surface); padding: 9px 6px; }
+table.matrix td:first-child { text-align: left; border-left: 0; }
+table.matrix th { text-align: center; }
+table.matrix th:first-child { text-align: left; }
+table.small td, table.small th { padding: 4px 8px; font-size: 12px; }
+.scale { display: flex; align-items: center; gap: 8px; font: 400 12px var(--font-mono); color: var(--ink-2); margin-top: 10px; }
+.scale i { display: block; width: 160px; height: 8px; border-radius: 4px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.fact { border: 1px solid var(--rule); border-radius: 8px; padding: 12px; }
+.fact .big { font: 500 20px/1.2 var(--font-mono); margin: 4px 0; }
+.fact p { font-size: 13px; color: var(--ink-2); margin: 0; }
+.methods { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.methods .card p { font-size: 13.5px; color: var(--ink-2); margin: 6px 0 0; }
+code { font: 400 12.5px var(--font-mono); background: var(--bg); padding: 1px 5px; border-radius: 4px; color: var(--ink); }
+.two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 820px) { .two { grid-template-columns: minmax(0, 1fr); } }
+.side { display: flex; flex-direction: column; gap: 12px; }
+.side label { display: flex; flex-direction: column; gap: 4px; font: 500 12px var(--font-body); color: var(--ink-2); }
+.row2 { display: flex; gap: 10px; align-items: center; margin-top: 4px; }
+.readout { font: 400 13px/1.5 var(--font-body); color: var(--ink-2); border-top: 1px solid var(--rule); padding-top: 10px; }
+.readout b { color: var(--ink); font-weight: 600; font-family: var(--font-mono); }
+.keys { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--ink-2); }
+.keys span { display: inline-flex; align-items: center; gap: 6px; }
+.keys i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; }
+.keys i.dot { width: 9px; height: 9px; border-radius: 50%; }
+.keys i.ring { width: 9px; height: 9px; border-radius: 50%; background: none; border: 2px solid var(--ink); }
+#ball { width: 100%; height: 400px; display: block; touch-action: none; cursor: grab; }
+.linkbtn { border: 0; background: none; padding: 0; color: var(--accent); font-size: 13px; text-decoration: underline; }
+#tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--bg); font: 400 12px var(--font-mono); padding: 6px 9px; border-radius: 6px; z-index: 6; display: none; max-width: 300px; }
+#tip b { font-weight: 500; }
+#tip .r { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+#tip .r i { width: 12px; height: 2px; border-radius: 1px; flex: none; }
+#tip .h { opacity: .75; margin-bottom: 3px; }
+ul.plain { margin: 0; padding-left: 18px; max-width: 75ch; }
+ul.plain li { margin-bottom: 6px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<div class="bar"><div class="in">
+  <nav aria-label="Sections">
+    <a href="#summary">Summary</a><a href="#results">Results</a><a href="#how">How it works</a><a href="#explorer">Explorer</a><a href="#scores">Scores</a><a href="#geometry">Geometry</a><a href="#methods">Methods</a><a href="#limits">Limits</a>
+  </nav>
+  <label for="sel-run">Model <select id="sel-run"></select></label>
+  <label for="sel-task">Concept <select id="sel-task"></select></label>
+</div></div>
+<main>
+  <header>
+    <div class="eyebrow">Steering study · full-space manifolds · <span id="stamp"></span></div>
+    <h1>Manifold Steering Lab</h1>
+    <p class="lede" id="lede"></p>
+  </header>
+
+  <section id="summary" aria-labelledby="h-find">
+    <h2 id="h-find">What the runs show</h2>
+    <div class="findings" id="findings"></div>
+  </section>
+
+  <section id="results" aria-labelledby="h-res" class="stack">
+    <h2 id="h-res" style="margin:0">Results across concepts</h2>
+    <div class="card">
+      <div class="inline" style="margin:0">
+        <label for="sel-metric">Score<select id="sel-metric"></select></label>
+        <label for="sel-seed">Seeds<select id="sel-seed"><option value="both">Average of both seeds</option><option value="0">Seed 0</option><option value="1">Seed 1</option></select></label>
+      </div>
+    </div>
+    <figure class="card">
+      <div class="inline"><h3 style="flex:1 1 200px" id="mx-title"></h3><div class="seg" role="group" aria-label="Routes included" id="seg-scope"></div></div>
+      <div class="tablewrap"><table class="matrix" id="matrix"></table></div>
+      <div class="scale" id="mx-scale"></div>
+      <figcaption><b>Figure 1.</b> One score for every method and concept, at block 4. Darker cells are larger values. Switch to the longest route to see where linear steering falls behind. Hover a cell for both seeds.</figcaption>
+    </figure>
+    <figure class="card">
+      <h3 id="sw-title" style="margin-bottom:10px"></h3>
+      <div class="legend" id="legend-sweep" role="group" aria-label="Steering methods shown" style="margin-bottom:12px"></div>
+      <div class="panels chart" id="sweep"></div>
+      <div id="sweep-table"></div>
+      <figcaption><b>Figure 2.</b> The same score as the target moves farther from the start, one panel per concept. Each point averages held-out steering runs to a target that many steps away. Counting steps taken in order, linear steering holds for four steps on the interval and then skips answers; on the 12-point circle it fails only at the exact opposite point. Hover a panel for every method's value.</figcaption>
+    </figure>
+  </section>
+
+  <section id="how" aria-labelledby="h-how" class="stack">
+    <h2 id="h-how" style="margin:0">How the experiment works</h2>
+    <figure class="card">
+      <div class="chart" id="pipeline"></div>
+      <figcaption><b>Figure 3.</b> One forward pass with an intervention. The residual stream is read at the last token after block 4, a path is built from the class centroids, and each path point is written back in place of the natural activation. The upper bars show how often patching in a class centroid at that block makes the model answer that class; the lower bars show how much of the variance there separates the answers. Both are for the concept selected above.</figcaption>
+    </figure>
+    <figure class="card">
+      <div class="two">
+        <div class="chart" id="schematic"></div>
+        <div class="side">
+          <div><h3 style="margin-bottom:8px">Method</h3><div class="legend" id="sch-methods" role="radiogroup" aria-label="Method shown in the schematic"></div></div>
+          <label for="sch-steps">Target: <span id="sch-steps-val"></span><input id="sch-steps" type="range" min="1" max="6" step="1" value="5"></label>
+          <div><label for="sch-t">Position along the path</label><div class="row2"><button id="sch-play" type="button">Play</button><input id="sch-t" type="range" min="0" max="60" step="1" value="30"><span class="tval" id="sch-tval"></span></div></div>
+          <div class="readout" id="sch-read"></div>
+        </div>
+      </div>
+      <figcaption><b>Figure 4.</b> A two-dimensional schematic, not data: twelve class centroids on a circle, a natural activation <i>h</i> sitting slightly off it, and the path one method takes to the target. The linear chord is kept in the background for comparison.</figcaption>
+    </figure>
+    <figure class="card">
+      <div class="two">
+        <div><canvas id="ball" tabindex="0" aria-label="Rotatable soccer ball showing a walk between its vertices"></canvas></div>
+        <div class="side">
+          <label for="ball-start">Start vertex<select id="ball-start"></select></label>
+          <label for="ball-k1">First move<select id="ball-k1"></select></label>
+          <label for="ball-k2">Second move<select id="ball-k2"></select></label>
+          <div><button id="ball-rand" type="button">Random walk</button></div>
+          <div class="readout" id="ball-read"></div>
+          <div class="keys"><span><i class="ring"></i>start</span><span><i class="dot" style="background:var(--accent)"></i>answer, 70%</span><span><i class="dot" style="background:var(--accent);opacity:.4"></i>its neighbors, 10% each</span></div>
+        </div>
+      </div>
+      <figcaption><b>Figure 5.</b> The sphere task. Sixty answers are the vertices of a truncated icosahedron. A prompt names a start vertex and two moves; <i>s₁</i> steps around the vertex's pentagon and <i>s₂</i> crosses to the neighboring pentagon. Moves compose in the icosahedral rotation group, which is not commutative, so swapping the two moves usually changes the answer. Drag to rotate, click a vertex to start there.</figcaption>
+    </figure>
+  </section>
+
+  <section id="explorer" aria-labelledby="h-exp" class="stack">
+    <h2 id="h-exp" style="margin:0">Explorer</h2>
+    <div class="card">
+      <div class="controls">
+        <label for="sel-pair">Steer from → to<select id="sel-pair"></select></label>
+        <div class="slider">
+          <label for="t">Position along the path</label>
+          <div class="row"><button id="play" type="button" aria-label="Play or pause the steering path">Play</button><input id="t" type="range" min="0" value="0" step="1"><span class="tval" id="tval"></span></div>
+        </div>
+      </div>
+      <div class="legend" id="legend" role="group" aria-label="Steering methods shown" style="margin-top:12px"></div>
+      <p class="note" id="taskinfo" style="margin:12px 0 0"></p>
+    </div>
+    <div class="views">
+      <div class="card view"><div class="cap"><h3>Activation space</h3><span class="sub" id="cap-act"></span></div><canvas id="cv-act" aria-label="Three-dimensional view of the activation manifold and steering paths"></canvas></div>
+      <div class="card view"><div class="cap"><h3>Behavior space</h3><span class="sub" id="cap-beh"></span></div><canvas id="cv-beh" aria-label="Three-dimensional view of output distributions along each steering path"></canvas></div>
+    </div>
+    <p class="note" style="margin:0">Drag either view to rotate. Grey dots are natural activations and their outputs. The thin lines with open circles are the fitted manifold through the class centroids; nearer parts are drawn stronger. The dashed overlay is the neighbor graph recovered from the centroids alone. The three display axes are principal components used for drawing only. All steering happens in the full residual space.</p>
+    <div>
+      <h3 style="margin-bottom:8px">Output probabilities along each path</h3>
+      <div class="heat" id="heat"></div>
+      <p class="note" style="margin:8px 0 0" id="heatnote"></p>
+    </div>
+    <figure class="card">
+      <h3 id="prof-title" style="margin-bottom:10px"></h3>
+      <div class="panels chart" id="profiles"></div>
+      <div id="prof-table"></div>
+      <figcaption><b>Figure 6.</b> What happens along the path, averaged over every held-out run of the selected route. Left: probability of the target answer. Middle: probability on tokens outside the concept. Right: Hellinger distance from the behavior manifold, with the unsteered baseline as a grey line.</figcaption>
+    </figure>
+  </section>
+
+  <section id="scores" aria-labelledby="h-score">
+    <h2 id="h-score">Scores for this concept</h2>
+    <div class="card">
+      <div class="inline"><label for="sel-route">Routes scored<select id="sel-route"></select></label></div>
+      <div class="tablewrap"><table id="scores-table"></table></div>
+      <p class="note" style="margin:10px 0 0">Reaches target: the most likely answer at the end of the path is the target. Steps toward target, in order: the answer's graph distance to the target passes through every level on the way down. Jumps between non-neighbors: changes of the most likely answer that skip over a neighbor; on the torus and the sphere, answers on a common face count as neighbors. Largest single jump: the biggest Hellinger distance between outputs at consecutive path positions. Hover a score for its standard error.</p>
+    </div>
+  </section>
+
+  <section id="geometry" aria-labelledby="h-geo" class="stack">
+    <h2 id="h-geo" style="margin:0">Geometry the model learned</h2>
+    <div class="facts" id="facts"></div>
+    <div class="two" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+      <figure class="card">
+        <div class="inline"><h3 style="flex:1 1 160px">Neighbor graph recovered from the centroids</h3><div class="seg" role="group" aria-label="Edge filter" id="seg-graph"></div></div>
+        <div class="chart" id="graph"></div>
+        <div class="keys" id="graph-keys" style="margin-top:8px"></div>
+        <figcaption><b>Figure 7.</b> Answers are drawn in the concept's own layout; an edge joins two answers whose centroids are relative neighbors in activation space. Red edges are not in the concept's true graph. Hover an edge for its length.</figcaption>
+      </figure>
+      <figure class="card">
+        <h3 style="margin-bottom:10px">Do distances in activation space predict distances in behavior?</h3>
+        <div class="chart" id="scatter"></div>
+        <div class="keys" id="scatter-keys" style="margin-top:8px"></div>
+        <figcaption><b>Figure 8.</b> One point per pair of answers. Horizontal: distance between their centroids, measured along the fitted manifold or in a straight line, in neighbor spacings. Vertical: path length between their output distributions on the behavior manifold.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="methods" aria-labelledby="h-meth">
+    <h2 id="h-meth">The seven steering methods</h2>
+    <div class="methods" id="methods-list"></div>
+  </section>
+
+  <section aria-labelledby="h-nodr">
+    <h2 id="h-nodr">Why no dimension reduction is needed</h2>
+    <div class="card">
+      <p>Every manifold here is linear in the class centroids: <code>γ(u) = Σᵢ Bᵢ(u) cᵢ</code> with <code>Σᵢ Bᵢ(u) = 1</code>. For a circle, an interval or a torus the <code>Bᵢ</code> are cubic-spline cardinal functions. A sphere has no global chart, so there the <code>Bᵢ</code> come from a kernel interpolant on S², points are carried as unit vectors, and chart paths are great circles.</p>
+      <p>In both cases the manifold lies in the affine hull of the centroids, which has at most <em>n − 1</em> dimensions for <em>n</em> classes, whatever the width of the residual stream. Nearest-point projection, tangents and arc length need only the <em>n × n</em> Gram matrix <code>C Cᵀ</code> and the products <code>C h</code>. Fitting in the full space therefore costs the same as fitting after PCA, and the fit commutes with any affine map.</p>
+      <p>What changes is the intervention. Overwriting 64 principal coordinates deletes whatever the prompt stored there. The full-space version splits the activation as <code>h = γ(u₀) + r</code> with <code>r</code> normal to the manifold, moves only the base point, and carries <code>r</code> along by normal-bundle transport. At position zero it is exactly the identity.</p>
+    </div>
+  </section>
+
+  <section id="limits" aria-labelledby="h-lim">
+    <h2 id="h-lim">Limits of this version</h2>
+    <div class="card"><ul class="plain" id="limits-list"></ul></div>
+  </section>
+</main>
+<div id="tip" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>
